@@ -988,7 +988,43 @@ footer {
       });
     });
 
+  
   function askGiglet(prompt) {
     showView("chat");
 
-    const input = document.getElementById("user-input
+    const input = document.getElementById("user-input");
+    const send = document.getElementById("send-button");
+
+    input.value = prompt;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    if (!send.disabled) send.click();
+  }
+
+  document.querySelectorAll("[data-prompt]").forEach(button => {
+    button.addEventListener("click", () => {
+      askGiglet(button.dataset.prompt);
+    });
+  });
+
+  document.getElementById("home-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const input = document.getElementById("home-question");
+    if (!input.value.trim()) return;
+    askGiglet(input.value.trim());
+    input.value = "";
+  });
+
+  document.getElementById("new-chat").addEventListener("click", () => {
+    if (confirm("Start a new conversation?")) {
+      location.reload();
+    }
+  });
+
+  showView(location.hash.slice(1) || "home");
+
+})();
+</script>
+</body>
+</html>
+
