@@ -1,183 +1,424 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="UTF-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<title>LLM Chat App</title>
-		<style>
-			:root {
-				--primary-color: #f6821f;
-				--primary-hover: #e67e22;
-				--light-bg: #f9fafb;
-				--border-color: #e5e7eb;
-				--text-color: #1f2937;
-				--text-light: #6b7280;
-				--user-msg-bg: #fff2e6;
-				--assistant-msg-bg: #f3f4f6;
-			}
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giglet — Make money make sense.</title>
 
-			* {
-				box-sizing: border-box;
-				margin: 0;
-				padding: 0;
-			}
+<style>
+:root {
+  --orange: #F58220;
+  --light-orange: #FFF0DD;
+  --text: #202020;
+  --muted: #777777;
+  --border: #E7E7E7;
+}
 
-			body {
-				font-family:
-					-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu,
-					Cantarell, sans-serif;
-				line-height: 1.6;
-				color: var(--text-color);
-				max-width: 800px;
-				margin: 0 auto;
-				padding: 1rem;
-			}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
 
-			header {
-				text-align: center;
-				margin-bottom: 2rem;
-				padding: 1rem 0;
-				border-bottom: 1px solid var(--border-color);
-			}
+body {
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  background: #ffffff;
+  color: var(--text);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
 
-			h1 {
-				font-size: 1.5rem;
-				color: var(--primary-color);
-			}
+header {
+  height: 70px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+}
 
-			.chat-container {
-				display: flex;
-				flex-direction: column;
-				height: calc(100vh - 200px);
-				min-height: 400px;
-				border: 1px solid var(--border-color);
-				border-radius: 8px;
-				overflow: hidden;
-			}
+.logo {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  color: var(--orange);
+}
 
-			.chat-messages {
-				flex: 1;
-				overflow-y: auto;
-				padding: 1rem;
-				background-color: var(--light-bg);
-			}
+.icon-button {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 8px;
+}
 
-			.message {
-				margin-bottom: 1rem;
-				padding: 0.75rem;
-				border-radius: 8px;
-				max-width: 80%;
-			}
+main {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 800px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 0 24px;
+}
 
-			.message p {
-				white-space: pre-line;
-				margin: 0;
-				overflow-wrap: anywhere;
-			}
+#chat-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 0;
+}
 
-			.user-message {
-				background-color: var(--user-msg-bg);
-				align-self: flex-end;
-				margin-left: auto;
-			}
+.welcome {
+  margin: auto 0;
+  text-align: center;
+  padding: 20px 0;
+}
 
-			.assistant-message {
-				background-color: var(--assistant-msg-bg);
-				align-self: flex-start;
-			}
+.ducky {
+  width: 90px;
+  height: 90px;
+  margin-bottom: 22px;
+}
 
-			.message-input {
-				display: flex;
-				padding: 0.75rem;
-				border-top: 1px solid var(--border-color);
-				background-color: white;
-			}
+h1 {
+  font-size: clamp(26px, 5vw, 38px);
+  letter-spacing: -1.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
 
-			#user-input {
-				flex: 1;
-				padding: 0.75rem;
-				border: 1px solid var(--border-color);
-				border-radius: 4px;
-				font-family: inherit;
-				resize: none;
-				min-height: 44px;
-			}
+.subtitle {
+  color: var(--muted);
+  font-size: 16px;
+  margin-bottom: 35px;
+}
 
-			#send-button {
-				margin-left: 0.5rem;
-				padding: 0 1rem;
-				background-color: var(--primary-color);
-				color: white;
-				border: none;
-				border-radius: 4px;
-				cursor: pointer;
-				transition: background-color 0.2s;
-			}
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  max-width: 520px;
+  margin: auto;
+}
 
-			#send-button:hover {
-				background-color: var(--primary-hover);
-			}
+.suggestion {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--text);
+  transition: 0.2s;
+}
 
-			#send-button:disabled {
-				background-color: var(--text-light);
-				cursor: not-allowed;
-			}
+.suggestion:hover {
+  background: #FFF8F0;
+  border-color: var(--orange);
+  transform: translateY(-2px);
+}
 
-			.typing-indicator {
-				display: none;
-				font-style: italic;
-				color: var(--text-light);
-				padding: 1rem;
-			}
+.suggestion svg {
+  display: block;
+  width: 25px;
+  height: 25px;
+  color: var(--orange);
+  margin-bottom: 14px;
+}
 
-			.typing-indicator.visible {
-				display: block;
-			}
+.message {
+  line-height: 1.7;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  animation: appear 0.2s ease;
+}
 
-			footer {
-				margin-top: 1rem;
-				text-align: center;
-				font-size: 0.85rem;
-				color: var(--text-light);
-			}
-		</style>
-	</head>
-	<body>
-		<header>
-			<h1>Cloudflare AI Chat</h1>
-			<p>Powered by Cloudflare Workers AI</p>
-		</header>
+.user-message {
+  align-self: flex-end;
+  max-width: 85%;
+  background: var(--light-orange);
+  padding: 12px 18px;
+  border-radius: 20px 20px 5px 20px;
+}
 
-		<div class="chat-container">
-			<div id="chat-messages" class="chat-messages">
-				<div class="message assistant-message">
-					<p>
-						Hello! I'm an LLM chat app powered by Cloudflare Workers AI. How can
-						I help you today?
-					</p>
-				</div>
-			</div>
+.assistant-message {
+  align-self: flex-start;
+  width: 100%;
+  padding: 12px 4px;
+}
 
-			<div class="typing-indicator" id="typing-indicator">
-				AI is thinking...
-			</div>
+.typing-indicator {
+  display: none;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 10px 0;
+}
 
-			<div class="message-input">
-				<textarea
-					id="user-input"
-					placeholder="Type your message here..."
-					rows="1"
-					autofocus
-				></textarea>
-				<button id="send-button">Send</button>
-			</div>
-		</div>
+.typing-indicator.visible {
+  display: block;
+}
 
-		<footer>
-			<p>Cloudflare Workers AI Chat Template &copy; 2025</p>
-		</footer>
+.message-input {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  border: 1px solid #DDDDDD;
+  border-radius: 24px;
+  padding: 12px 14px;
+  background: white;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
 
-		<!-- Chat app script -->
-		<script src="chat.js"></script>
-	</body>
+.message-input:focus-within {
+  border-color: var(--orange);
+}
+
+textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  max-height: 160px;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 7px;
+  font: inherit;
+  background: transparent;
+}
+
+#send-button {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--orange);
+  color: white;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+#send-button:hover {
+  background: #E57112;
+}
+
+#send-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+footer {
+  text-align: center;
+  padding: 15px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+footer strong {
+  font-weight: 600;
+}
+
+.disclaimer {
+  font-size: 11px;
+  margin-top: 5px;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 600px) {
+  header {
+    height: 60px;
+    padding: 0 16px;
+  }
+
+  main {
+    padding: 0 14px;
+  }
+
+  .suggestion {
+    padding: 15px;
+    font-size: 13px;
+  }
+
+  .ducky {
+    width: 75px;
+    height: 75px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <button class="icon-button"
+    aria-label="Start a new chat"
+    title="New chat"
+    onclick="if(confirm('Start a new chat?')) location.reload()">
+    <svg width="23" height="23" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.7">
+      <rect x="3" y="3" width="18" height="18" rx="3"/>
+      <path d="M9 3v18"/>
+    </svg>
+  </button>
+
+  <div class="logo">giglet.</div>
+
+  <button class="icon-button"
+    aria-label="About Giglet"
+    title="About Giglet"
+    onclick="alert('Giglet is an AI money companion by Gosling Labs. Accounts are not available yet.')">
+    <svg width="26" height="26" viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" stroke-width="1.7">
+      <circle cx="12" cy="12" r="10"/>
+      <circle cx="12" cy="9" r="3"/>
+      <path d="M5 19c1-6 13-6 14 0"/>
+    </svg>
+  </button>
+</header>
+
+<main>
+
+  <div id="chat-messages" aria-live="polite">
+
+    <section class="welcome" id="welcome">
+
+      <svg class="ducky" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="49" fill="#FFF0DD"/>
+        <ellipse cx="47" cy="65" rx="29" ry="20" fill="#FFB53D"/>
+        <circle cx="57" cy="36" r="22" fill="#FFCA59"/>
+        <ellipse cx="77" cy="42" rx="13" ry="6" fill="#F58220"/>
+        <circle cx="64" cy="31" r="3" fill="#282828"/>
+        <ellipse cx="36" cy="64" rx="13" ry="9" fill="#F6A62C"/>
+      </svg>
+
+      <h1>Make money make sense.</h1>
+
+      <p class="subtitle">
+        Your personal AI money companion.
+      </p>
+
+      <div class="suggestions">
+
+        <button class="suggestion"
+          data-prompt="Help me build a realistic monthly budget.">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7">
+            <rect x="3" y="5" width="18" height="15" rx="3"/>
+            <path d="M3 9h18M15 13h6v4h-6z"/>
+          </svg>
+          Build a budget
+        </button>
+
+        <button class="suggestion"
+          data-prompt="Help me create a savings plan.">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7">
+            <path d="M5 8c3-4 11-4 14 1l2 1v5h-3l-1 5h-3l-1-3H9l-1 3H5v-5C1 13 2 9 5 8z"/>
+            <path d="M9 7h5"/>
+            <circle cx="16" cy="10" r=".7"/>
+          </svg>
+          Start saving
+        </button>
+
+        <button class="suggestion"
+          data-prompt="Explain the basics of investing for beginners.">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7">
+            <path d="M3 3v18h18M7 15l5-5 4 3 5-7"/>
+          </svg>
+          Learn investing
+        </button>
+
+        <button class="suggestion"
+          data-prompt="Teach me the most important basics of managing money.">
+          <svg viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.7">
+            <path d="M9 18h6M10 22h4M8 14a7 7 0 1 1 8 0l-1 2H9z"/>
+          </svg>
+          Understand money
+        </button>
+
+      </div>
+    </section>
+
+  </div>
+
+  <div class="typing-indicator" id="typing-indicator">
+    Giglet is thinking...
+  </div>
+
+  <div class="message-input">
+
+    <textarea id="user-input"
+      aria-label="Message Giglet"
+      placeholder="Ask Giglet anything..."
+      rows="1"></textarea>
+
+    <button id="send-button" aria-label="Send message">
+      <svg width="22" height="22" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor"
+        stroke-width="2" stroke-linecap="round">
+        <path d="M12 19V5M5 12l7-7 7 7"/>
+      </svg>
+    </button>
+
+  </div>
+
+  <footer>
+    Powered by <strong>Gosling Labs</strong>
+    <div class="disclaimer">
+      AI-powered financial education, not professional financial advice.
+    </div>
+  </footer>
+
+</main>
+
+<script src="chat.js"></script>
+
+<script>
+const welcomeScreen = document.getElementById("welcome");
+const messageContainer = document.getElementById("chat-messages");
+
+document.querySelectorAll(".suggestion").forEach(button => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById("user-input");
+    const send = document.getElementById("send-button");
+
+    if (send.disabled) return;
+
+    input.value = button.dataset.prompt;
+    send.click();
+  });
+});
+
+const welcomeObserver = new MutationObserver(() => {
+  if (messageContainer.querySelector(".user-message")) {
+    welcomeScreen.remove();
+    welcomeObserver.disconnect();
+  }
+});
+
+welcomeObserver.observe(messageContainer, {
+  childList: true,
+  subtree: true
+});
+</script>
+
+</body>
 </html>
