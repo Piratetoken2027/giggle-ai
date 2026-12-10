@@ -68,9 +68,10 @@ async function sendMessage() {
 		// Create new assistant response element
 		const assistantMessageEl = document.createElement("div");
 		assistantMessageEl.className = "message assistant-message";
-		assistantMessageEl.innerHTML = "<p></p>";
-		chatMessages.appendChild(assistantMessageEl);
-		const assistantTextEl = assistantMessageEl.querySelector("p");
+const assistantTextEl = document.createElement("div");
+assistantTextEl.className = "markdown-content";
+assistantMessageEl.appendChild(assistantTextEl);
+chatMessages.appendChild(assistantMessageEl);
 
 		// Scroll to bottom
 		chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -100,7 +101,13 @@ async function sendMessage() {
 		let responseText = "";
 		let buffer = "";
 		const flushAssistantText = () => {
-			assistantTextEl.textContent = responseText;
+		if (window.marked && window.DOMPurify) {
+    assistantTextEl.innerHTML = DOMPurify.sanitize(
+        marked.parse(responseText)
+    );
+} else {
+    assistantTextEl.textContent = responseText;
+}
 			chatMessages.scrollTop = chatMessages.scrollHeight;
 		};
 
