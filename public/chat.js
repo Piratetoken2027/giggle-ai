@@ -122,17 +122,27 @@ chatMessages.appendChild(assistantMessageEl);
 		chatMessages.scrollTop = chatMessages.scrollHeight;
 
 		// Send request to API
-		const response = await fetch("/api/chat", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-			},
-			body: JSON.stringify({
+		const { getVerifiedUser } = await import("/auth.js");
+const account = await getVerifiedUser();
+
+if (!account) {
+  window.location.assign("/login");
+  return;
+}
+
+const idToken = await account.getIdToken();
+
+const response = await fetch("/api/chat", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${idToken}`,
+  },
+  body: JSON.stringify({
     messages: chatHistory,
     turnstileToken: await getTurnstileToken()
-}),
-		});
-
+  }),
+});
 		// Handle errors
 		
 if (!response.ok) {
