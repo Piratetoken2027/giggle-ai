@@ -5,6 +5,53 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Giglet — Small steps. Big goals.</title>
+  <style>
+html:not([data-giglet-auth="ready"]) body {
+  display: none !important;
+}
+
+html:not([data-giglet-auth="ready"])::before {
+  content: "Checking your Giglet account...";
+  display: block;
+  padding: 40px;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+  color: #F58220;
+}
+
+html[data-giglet-auth="error"]::before {
+  content: "Unable to verify your account. Please refresh.";
+}
+
+#savings-tracker {
+  display: none !important;
+}
+</style>
+
+<script type="module">
+try {
+  const { auth, getVerifiedUser } = await import("/auth.js");
+  const user = await getVerifiedUser();
+
+  if (!user) {
+    window.location.replace("/login");
+  } else {
+    auth.onIdTokenChanged(currentUser => {
+      if (!currentUser || !currentUser.emailVerified) {
+        delete document.documentElement.dataset.gigletAuth;
+        window.location.replace("/login");
+      } else if (currentUser.uid !== user.uid) {
+        delete document.documentElement.dataset.gigletAuth;
+        window.location.reload();
+      }
+    });
+
+    document.documentElement.dataset.gigletAuth = "ready";
+  }
+} catch {
+  document.documentElement.dataset.gigletAuth = "error";
+}
+</script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
 <script>
 (() => {
