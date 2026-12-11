@@ -14,6 +14,8 @@ export interface Env {
 	ASSETS: { fetch: (request: Request) => Promise<Response> };
     STRIPE_SECRET_KEY: string;
     STRIPE_PRICE_ID: string;
+	DB: D1Database;
+STRIPE_WEBHOOK_SECRET: string;
 }
 
 /**
