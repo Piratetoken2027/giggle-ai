@@ -92,6 +92,39 @@ export default {
 		}
 
 		// API Routes
+		if (url.pathname === "/api/subscription") {
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", {
+      status: 405
+    });
+  }
+
+  const user = await verifyFirebaseUser(request);
+
+  if (user instanceof Response) {
+    return user;
+  }
+
+  if (!env.STRIPE_PRICE_ID) {
+    return Response.json(
+      { error: "Subscription configuration unavailable" },
+      { status: 503 }
+    );
+  }
+
+  const subscription = await env.DB.prepare(`
+    SELECT status FROM subscriptions
+    WHERE firebase_uid = ?
+    AND stripe_price_id = ?
+    AND status = 'active'
+    LIMIT 1
+  `).bind(user.localId, env.STRIPE_PRICE_ID).first();
+
+  return Response.json(
+    { premium: !!subscription },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
 		if (url.pathname === "/api/stripe/webhook") {
   if (request.method === "POST") {
     return handleStripeWebhook(request, env);
