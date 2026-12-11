@@ -518,7 +518,140 @@ async function handleStripeWebhook(
     });
   }
 
-  return new Response("Subscription processing pending", {
-    status: 503
-  });
+  try {
+    const event = JSON.parse(body);
+
+    if (
+      event.livemode !== false ||
+      !env.STRIPE_SECRET_KEY?.startsWith("sk_test_")
+    ) {
+      return new Response("Sandbox only", { status: 400 });
+    }
+
+    const existing = await env.DB.prepare(
+      "SELECT event_id FROM webhook_events WHERE event_id = ?"
+    ).bind(event.id).first();
+
+    if (existing) {
+      return Response.json({ received: true });
+    }
+
+    const object = event.data.object;
+    let subscriptionId: string | undefined;
+
+    if (event.type.startsWith("customer.subscription.")) {
+      subscriptionId = object.id;
+    } else if (event.type === "checkout.session.completed") {
+      subscriptionId = object.subscription;
+    } else if (
+      event.type === "invoice.paid" ||
+      event.type === "invoice.payment_failed"
+    ) {
+      subscriptionId =
+        object.parent?.subscription_details?.subscription ??
+        object.subscription;
+    }
+
+    if (!subscriptionId) {
+      return Response.json({ received: true });
+    }
+
+    if (!/^sub_[A-Za-z0-9]+$/.test(subscriptionId)) {
+      return new Response("Invalid subscription", { status: 400 });
+    }
+
+    const previous = await env.DB.prepare(
+      "SELECT firebase_uid, updated_at FROM subscriptions WHERE stripe_subscription_id = ?"
+    ).bind(subscriptionId).first<{
+      firebase_uid: string;
+      updated_at: number;
+    }>();
+
+    const response = await fetch(
+      "https://api.stripe.com/v1/subscriptions/" + subscriptionId,
+      {
+        headers: {
+          Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Stripe lookup failed");
+    }
+
+    const subscription = await response.json() as {
+      livemode: boolean;
+      customer: string;
+      status: string;
+      metadata: { firebase_uid?: string };
+      items: {
+        data: { price: { id: string } }[];
+      };
+    };
+
+    if (subscription.livemode !== false) {
+      return new Response("Sandbox only", { status: 400 });
+    }
+
+    const uid = subscription.metadata?.firebase_uid;
+    const prices = subscription.items.data.map(item => item.price.id);
+
+    if (!previous && (!uid || !prices.includes(env.STRIPE_PRICE_ID))) {
+      return Response.json({ received: true });
+    }
+
+    const price = prices.includes(env.STRIPE_PRICE_ID)
+      ? env.STRIPE_PRICE_ID
+      : prices[0] || "";
+
+    const owner = previous?.firebase_uid ?? uid!;
+    const status = owner === uid
+      ? subscription.status
+      : "unverified";
+
+    const result = await env.DB.prepare(`
+      INSERT INTO subscriptions (
+        stripe_subscription_id,
+        firebase_uid,
+        stripe_customer_id,
+        stripe_price_id,
+        status,
+        updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(stripe_subscription_id) DO UPDATE SET
+        stripe_customer_id = excluded.stripe_customer_id,
+        stripe_price_id = excluded.stripe_price_id,
+        status = excluded.status,
+        updated_at = excluded.updated_at
+      WHERE subscriptions.updated_at = ?
+    `).bind(
+      subscriptionId,
+      owner,
+      subscription.customer,
+      price,
+      status,
+      Math.max(Date.now(), (previous?.updated_at ?? 0) + 1),
+      previous?.updated_at ?? -1
+    ).run();
+
+    if (result.meta.changes !== 1) {
+      return new Response("Retry subscription update", {
+        status: 503
+      });
+    }
+
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO webhook_events
+      (event_id, event_type, processed_at)
+      VALUES (?, ?, ?)
+    `).bind(event.id, event.type, Date.now()).run();
+
+    return Response.json({ received: true });
+
+  } catch {
+    return new Response("Subscription sync failed", {
+      status: 503
+    });
+  }
 }
