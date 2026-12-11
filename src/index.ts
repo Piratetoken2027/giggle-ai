@@ -247,11 +247,11 @@ if (
 }
 
 // Verify Firebase authentication
-const token = request.headers
+const firebaseToken = request.headers
   .get("Authorization")
   ?.match(/^Bearer\s+(.+)$/i)?.[1];
 
-if (!token) {
+if (!firebaseToken) {
   return Response.json(
     { error: "Sign in required." },
     { status: 401 }
@@ -262,7 +262,7 @@ let claims;
 
 try {
   claims = JSON.parse(
-    atob(token.split(".")[1]
+ atob(firebaseToken.split(".")[1]
       .replace(/-/g, "+")
       .replace(/_/g, "/"))
   );
@@ -290,7 +290,7 @@ const firebaseResponse = await fetch(
     headers: {
       "Content-Type": "application/json"
     },
-    body: JSON.stringify({ idToken: token })
+    body: JSON.stringify({ idToken: firebaseToken })
   }
 );
 
