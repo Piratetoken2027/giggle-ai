@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in — Giglet</title>
+<style>
+:root { color-scheme: light dark; --bg: #fff8f2; --card: #fff; --text: #202020; --muted: #666; --line: #dfdfdf; --orange: #f58220; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #151515; --card: #222; --text: #f5f5f5; --muted: #b1b1b1; --line: #444; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; font: 16px system-ui,sans-serif; background: var(--bg); color: var(--text); }
+main { width: min(100%,420px); padding: 30px; border: 1px solid var(--line); background: var(--card); border-radius: 24px; }
+.logo { font-size: 40px; font-weight: 900; letter-spacing: -3px; color: var(--orange); margin-bottom: 20px; }
+h1 { font-size: 26px; margin: 0 0 8px; }
+p { color: var(--muted); line-height: 1.5; }
+label { display: block; margin: 16px 0 6px; font-weight: 600; }
+input,button,.button { font: inherit; border-radius: 12px; padding: 12px; width: 100%; }
+input { border: 1px solid var(--line); background: var(--card); color: var(--text); }
+button,.button { display: block; cursor: pointer; margin-top: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); text-align: center; text-decoration: none; font-weight: 600; }
+.primary { background: var(--orange); color: #151515; border-color: var(--orange); }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+#status { min-height: 24px; overflow-wrap: anywhere; }
+small { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">giglet.</div>
+  <h1 id="heading">Welcome to Giglet</h1>
+  <p id="intro">Small steps. Big goals.</p>
+  <form id="login-form" hidden>
+    <label for="email">Email address</label>
+    <input id="email" type="email" autocomplete="email" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" type="submit">Sign in</button>
+    <button id="register" type="button">Create an account</button>
+    <button id="google" type="button">Continue with Google</button>
+    <button id="reset" type="button">Forgot password?</button>
+  </form>
+  <section id="account" hidden>
+    <p id="account-email"></p>
+    <a id="continue" class="button primary" href="/" hidden>Continue to Giglet</a>
+    <button id="resend" hidden>Send verification email</button>
+    <button id="check" hidden>I've verified my email</button>
+    <button id="logout">Sign out</button>
+  </section>
+  <p id="status" role="status" aria-live="polite">Loading secure sign-in… If this stays here, refresh the page.</p>
+  <small>Powered by Gosling Labs · Giglet</small>
+</main>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
+  signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup,
+  sendPasswordResetEmail, sendEmailVerification, reload, signOut
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDYISP8_hoCassBIi_k_r9q8MNKt444HZk",
+  authDomain: "giglet-b73ef.firebaseapp.com",
+  projectId: "giglet-b73ef",
+  appId: "1:312666177010:web:10eb878f9e466749a3bf6b"
+});
+const auth = getAuth(app);
+const $ = id => document.getElementById(id);
+const tell = message => { $("status").textContent = message; };
+const show = user => {
+  $("login-form").hidden = !!user;
+  $("account").hidden = !user;
+  $("continue").hidden = !user?.emailVerified;
+  $("resend").hidden = !user || user.emailVerified;
+  $("check").hidden = !user || user.emailVerified;
+  $("account-email").textContent = user?.email || "";
+  $("heading").textContent = !user ? "Welcome to Giglet" :
+    user.emailVerified ? "You're signed in" : "Verify your email";
+  $("intro").textContent = !user ? "Small steps. Big goals." :
+    user.emailVerified ? "Your Giglet account is ready." :
+    "Open the verification link in your inbox to continue.";
+  if (user) $("password").value = "";
+};
+
+let busy = false;
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  tell("");
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { await action(); }
+  catch (error) {
+    const messages = {
+      "auth/invalid-credential": "Incorrect email or password.",
+      "auth/invalid-email": "Enter a valid email address.",
+      "auth/weak-password": "Please choose a stronger password.",
+      "auth/email-already-in-use": "Unable to create an account. Try signing in or resetting your password.",
+      "auth/popup-closed-by-user": "Google sign-in was cancelled.",
+      "auth/popup-blocked": "Allow pop-ups for Giglet to sign in with Google.",
+      "auth/unauthorized-domain": "This website is not authorized in Firebase.",
+      "auth/too-many-requests": "Too many attempts. Please try again later.",
+      "auth/network-request-failed": "Check your connection and try again."
+    };
+    tell(messages[error.code] || "Something went wrong. Please try again.");
+  } finally {
+    busy = false;
+    document.querySelectorAll("button").forEach(b => b.disabled = false);
+  }
+}
+
+onAuthStateChanged(auth, user => { show(user); if (!busy) tell(""); },
+  () => tell("Unable to load sign-in. Refresh and try again."));
+
+$("login-form").addEventListener("submit", e => {
+  e.preventDefault();
+  run(() => signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value));
+});
+$("register").onclick = () => {
+  if (!$("login-form").reportValidity()) return;
+  if ($("password").value.length < 8) { tell("Choose a password with at least 8 characters."); return; }
+  run(async () => {
+    const { user } = await createUserWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+    await sendEmailVerification(user);
+    tell("Verification email sent. Check your inbox and spam folder.");
+  });
+};
+$("google").onclick = () => run(() => signInWithPopup(auth, new GoogleAuthProvider()));
+$("reset").onclick = () => {
+  if (!$("email").reportValidity()) return;
+  run(async () => {
+    try { await sendPasswordResetEmail(auth, $("email").value.trim()); }
+    catch (e) { if (e.code !== "auth/user-not-found") throw e; }
+    tell("If an account exists for this address, a reset email has been sent.");
+  });
+};
+$("resend").onclick = () => run(async () => {
+  if (!auth.currentUser) return;
+  await sendEmailVerification(auth.currentUser);
+  tell("Verification email sent. Check your inbox.");
+});
+$("check").onclick = () => run(async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  await reload(user);
+  await user.getIdToken(true);
+  show(user);
+  if (!user.emailVerified) tell("Email not verified yet. Open the link in your inbox first.");
+});
+$("logout").onclick = () => run(() => signOut(auth));
+</script>
+</body>
+</html>
