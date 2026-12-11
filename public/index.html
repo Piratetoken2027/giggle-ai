@@ -1036,7 +1036,35 @@ try {
     document.getElementById("account-email").textContent = user.email;
 const upgradeButton = document.getElementById("upgrade-button");
 
-upgradeButton.disabled = false;
+const subscriptionStatus = document.getElementById("subscription-status");
+
+try {
+  const token = await user.getIdToken();
+
+  const response = await fetch("/api/subscription", {
+    headers: {
+      "Authorization": `Bearer ${token}`
+    },
+    cache: "no-store"
+  });
+
+  if (!response.ok) {
+    throw new Error("Subscription check failed");
+  }
+
+  const data = await response.json();
+
+  subscriptionStatus.textContent = data.premium
+    ? "Giglet Premium"
+    : "Giglet Free";
+
+  upgradeButton.hidden = data.premium;
+  upgradeButton.disabled = data.premium;
+
+} catch (error) {
+  subscriptionStatus.textContent = "Subscription unavailable";
+  upgradeButton.disabled = true;
+}
 
 upgradeButton.addEventListener("click", async () => {
   upgradeButton.disabled = true;
