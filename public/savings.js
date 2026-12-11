@@ -1,11 +1,18 @@
-(() => {
+(async () => {
   "use strict";
 
   const old = document.getElementById("savings-tracker");
   if (!old || document.getElementById("giglet-goals")) return;
 
-  const KEY = "giglet-savings-goals-v2";
-  const OLD_KEY = "giglet-savings-goal";
+  old.hidden = true;
+
+  const { getVerifiedUser } = await import("/auth.js");
+  const user = await getVerifiedUser();
+
+  if (!user) return;
+
+  const KEY = `giglet-savings-goals-v2-${user.uid}`;
+  const OLD_KEY = `giglet-savings-goal-${user.uid}`;
   const MAX = 100000000000;
 
   const money = n => new Intl.NumberFormat("en-US", {
