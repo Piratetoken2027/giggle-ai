@@ -92,12 +92,17 @@ export default {
 		}
 
 		// API Routes
+if (
+  url.pathname === "/api/checkout" ||
+  url.pathname === "/api/create-checkout-session"
+) {
+  if (request.method === "POST") {
+    return handleCheckoutRequest(request, env);
+  }
 
-		if (url.pathname === "/api/create-checkout-session") {
-    return Response.json(
-        { error: "Checkout integration pending." },
-        { status: 503 }
-    );
+  return new Response("Method not allowed", {
+    status: 405
+  });
 }
 		if (url.pathname === "/api/chat") {
 			// Handle POST requests for chat
@@ -375,4 +380,57 @@ if (
 }
 
 	return firebaseUser;
+}
+async function handleCheckoutRequest(
+  request: Request,
+  env: Env
+): Promise<Response> {
+  const user = await verifyFirebaseUser(request);
+
+  if (user instanceof Response) {
+    return user;
+  }
+
+  if (!env.STRIPE_SECRET_KEY?.startsWith("sk_test_")) {
+    return Response.json(
+      { error: "Sandbox configuration required." },
+      { status: 503 }
+    );
+  }
+
+  const origin = new URL(request.url).origin;
+  const params = new URLSearchParams();
+
+  params.set("mode", "subscription");
+  params.set("line_items[0][price]", env.STRIPE_PRICE_ID);
+  params.set("line_items[0][quantity]", "1");
+  params.set("client_reference_id", user.localId);
+  params.set("subscription_data[metadata][firebase_uid]", user.localId);
+  params.set("success_url", origin + "/?checkout=success");
+  params.set("cancel_url", origin + "/?checkout=cancelled");
+
+  const response = await fetch(
+    "https://api.stripe.com/v1/checkout/sessions",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.STRIPE_SECRET_KEY}`,
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: params.toString()
+    }
+  );
+
+  const session = await response.json() as {
+    url?: string;
+  };
+
+  if (!response.ok || !session.url) {
+    return Response.json(
+      { error: "Unable to create checkout session." },
+      { status: 502 }
+    );
+  }
+
+  return Response.json({ url: session.url });
 }
