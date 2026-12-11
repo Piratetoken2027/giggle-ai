@@ -64,7 +64,7 @@ function getTurnstileToken() {
 
         try {
             turnstileWidgetId = api.render("#turnstile-widget", {
-                sitekey: "YOUR_SITE_KEY",
+                sitekey: "0x4AAAAAAGq9kKPZaoYofCfP",
                 action: "chat",
                 theme: "auto",
                 appearance: "interaction-only",
