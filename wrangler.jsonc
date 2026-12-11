@@ -18,7 +18,13 @@
 	"ai": {
 		"binding": "AI"
 	},
-	
+"d1_databases": [
+  {
+    "binding": "DB",
+    "database_name": "giglet-db",
+    "database_id": "63a33998-5ff3-4e0d-9ca8-d622afbd809f"
+  }
+],	
 "ratelimits": [
   {
     "name": "CHAT_LIMITER",
