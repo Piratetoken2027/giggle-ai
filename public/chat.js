@@ -88,9 +88,13 @@ chatMessages.appendChild(assistantMessageEl);
 		});
 
 		// Handle errors
-		if (!response.ok) {
-			throw new Error("Failed to get response");
-		}
+		
+if (!response.ok) {
+  const error = new Error("Request failed");
+  error.status = response.status;
+  throw error;
+}
+
 		if (!response.body) {
 			throw new Error("Response body is null");
 		}
@@ -185,11 +189,30 @@ chatMessages.appendChild(assistantMessageEl);
 			chatHistory.push({ role: "assistant", content: responseText });
 		}
 	} catch (error) {
-		console.error("Error:", error);
-		addMessageToChat(
-			"assistant",
-			"Sorry, there was an error processing your request.",
-		);
+	
+console.error("Error:", error);
+
+let notice = "Giglet is temporarily unavailable. Please try again.";
+
+if (error.status === 429) {
+  notice = "You've reached your message limit. Please wait a minute before trying again.";
+} else if (error.status === 413) {
+  notice = "Your conversation is too long. Please start a new chat.";
+} else if (error.status === 400) {
+  notice = "Your message could not be processed. Please try again.";
+}
+
+const last = chatMessages.lastElementChild;
+if (last?.classList.contains("assistant-message") &&
+    !last.textContent.trim()) {
+  last.remove();
+}
+
+chatHistory.pop();
+userInput.value = message;
+
+addMessageToChat("assistant", notice);
+
 	} finally {
 		// Hide typing indicator
 		typingIndicator.classList.remove("visible");
