@@ -246,7 +246,86 @@ if (
   );
 }
 
+// Verify Firebase authentication
+const token = request.headers
+  .get("Authorization")
+  ?.match(/^Bearer\s+(.+)$/i)?.[1];
 
+if (!token) {
+  return Response.json(
+    { error: "Sign in required." },
+    { status: 401 }
+  );
+}
+
+let claims;
+
+try {
+  claims = JSON.parse(
+    atob(token.split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/"))
+  );
+} catch {
+  return Response.json(
+    { error: "Invalid authentication token." },
+    { status: 401 }
+  );
+}
+
+if (
+  claims.aud !== "giglet-b73ef" ||
+  claims.iss !== "https://securetoken.google.com/giglet-b73ef"
+) {
+  return Response.json(
+    { error: "Invalid authentication token." },
+    { status: 401 }
+  );
+}
+
+const firebaseResponse = await fetch(
+  "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=AIzaSyDYISP8_hoCassBIi_k_r9q8MNKt444HZk",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ idToken: token })
+  }
+);
+
+if (!firebaseResponse.ok) {
+  return Response.json(
+    { error: "Unable to verify account." },
+    { status: firebaseResponse.status >= 500 ||
+        firebaseResponse.status === 429 ? 503 : 401 }
+  );
+}
+
+const firebaseData = await firebaseResponse.json() as {
+  users?: {
+    localId: string;
+    emailVerified: boolean;
+    disabled?: boolean;
+    validSince?: string;
+  }[];
+};
+
+const firebaseUser = firebaseData.users?.[0];
+
+if (
+  !firebaseUser ||
+  firebaseUser.disabled ||
+  firebaseUser.localId !== claims.sub ||
+  !firebaseUser.emailVerified ||
+  (firebaseUser.validSince &&
+    claims.auth_time < Number(firebaseUser.validSince))
+) {
+  return Response.json(
+    { error: "Verified account required." },
+    { status: 403 }
+  );
+}
 const inputs = {
   messages: [
     { role: "system", content: SYSTEM_PROMPT },
