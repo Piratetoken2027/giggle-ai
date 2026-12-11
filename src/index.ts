@@ -169,7 +169,57 @@ if (!Array.isArray(body?.messages)) {
     { status: 400 }
   );
 }
+const token = body?.turnstileToken;
 
+if (typeof token !== "string" || !token || token.length > 2048) {
+    return Response.json(
+        { error: "Verification required." },
+        { status: 403 }
+    );
+}
+
+const secret = (env as Env & {
+    TURNSTILE_SECRET_KEY?: string;
+}).TURNSTILE_SECRET_KEY;
+
+if (!secret) {
+    return Response.json(
+        { error: "Verification unavailable." },
+        { status: 503 }
+    );
+}
+
+const verification = await fetch(
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            secret: secret,
+            response: token
+        })
+    }
+);
+
+const result = await verification.json() as {
+    success: boolean;
+    hostname?: string;
+    action?: string;
+};
+
+if (
+    !verification.ok ||
+    result.success !== true ||
+    result.hostname !== "giglet-ai.ryanjonesthomas.workers.dev" ||
+    result.action !== "chat"
+) {
+    return Response.json(
+        { error: "Security verification failed." },
+        { status: 403 }
+    );
+}
 const safeMessages: ChatMessage[] = body.messages
   .filter(
     (msg) =>
