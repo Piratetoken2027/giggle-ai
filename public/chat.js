@@ -36,7 +36,52 @@ userInput.addEventListener("keydown", function (e) {
 
 // Send button click handler
 sendButton.addEventListener("click", sendMessage);
+let turnstileWidgetId = null;
 
+function getTurnstileToken() {
+    const api = window.turnstile;
+
+    if (!api) {
+        return Promise.reject(
+            new Error("Verification is unavailable.")
+        );
+    }
+
+    if (turnstileWidgetId !== null) {
+        api.remove(turnstileWidgetId);
+        turnstileWidgetId = null;
+    }
+
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+            reject(new Error("Verification timed out."));
+        }, 120000);
+
+        const fail = () => {
+            clearTimeout(timer);
+            reject(new Error("Verification failed."));
+        };
+
+        try {
+            turnstileWidgetId = api.render("#turnstile-widget", {
+                sitekey: "YOUR_SITE_KEY",
+                action: "chat",
+                theme: "auto",
+                appearance: "interaction-only",
+                retry: "never",
+                callback: (token) => {
+                    clearTimeout(timer);
+                    resolve(token);
+                },
+                "error-callback": fail,
+                "timeout-callback": fail
+            });
+        } catch (error) {
+            clearTimeout(timer);
+            reject(error);
+        }
+    });
+}
 /**
  * Sends a message to the chat API and processes the response
  */
@@ -83,8 +128,9 @@ chatMessages.appendChild(assistantMessageEl);
 				"Content-Type": "application/json",
 			},
 			body: JSON.stringify({
-				messages: chatHistory,
-			}),
+    messages: chatHistory,
+    turnstileToken: await getTurnstileToken()
+}),
 		});
 
 		// Handle errors
