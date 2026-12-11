@@ -1014,9 +1014,10 @@ footer {
   <p class="muted">Current subscription</p>
   <h2>Giglet Free</h2>
 
-  <button class="primary-button" type="button" disabled>
-    Upgrade — Coming soon
-  </button>
+  <button class="primary-button" type="button"
+  id="upgrade-button" disabled>
+  Upgrade to Premium — $4.99/month (Test)
+</button>
 
   <button class="theme-option" type="button"
     id="account-logout" style="margin-top:12px;" disabled>
@@ -1033,7 +1034,37 @@ try {
 
   if (user) {
     document.getElementById("account-email").textContent = user.email;
+const upgradeButton = document.getElementById("upgrade-button");
 
+upgradeButton.disabled = false;
+
+upgradeButton.addEventListener("click", async () => {
+  upgradeButton.disabled = true;
+
+  try {
+    const token = await user.getIdToken();
+
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        "Content-Type": "application/json"
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.url) {
+      throw new Error("Checkout unavailable.");
+    }
+
+    window.location.href = data.url;
+  } catch {
+    upgradeButton.disabled = false;
+    document.getElementById("account-status").textContent =
+      "Unable to start checkout. Please try again.";
+  }
+});
     const button = document.getElementById("account-logout");
     button.disabled = false;
 
