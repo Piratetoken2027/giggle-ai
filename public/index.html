@@ -21,6 +21,51 @@
 </script>
 
 <style>
+  #savings-tracker {
+  background: var(--surface, transparent);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+#savings-tracker label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#savings-tracker input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border, #888);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+#savings-tracker input:focus {
+  border-color: #F58220;
+}
+
+#savings-tracker progress {
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+#savings-tracker progress::-webkit-progress-bar {
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 20px;
+}
+
+#savings-tracker progress::-webkit-progress-value {
+  background: #F58220;
+  border-radius: 20px;
+}
+
+#savings-tracker .primary-button {
+  width: 100%;
+  margin-top: 8px;
+}
 :root {
   color-scheme: light;
   --orange: #F58220;
@@ -708,7 +753,105 @@ footer {
       Ask
     </button>
   </form>
+<div id="savings-tracker" style="margin-top:24px;padding:24px;border:1px solid var(--border);border-radius:20px;">
 
+  <div class="eyebrow">YOUR MONEY GOALS</div>
+  <h2>My savings goal</h2>
+  <p class="muted">Small steps lead to big goals.</p>
+
+  <form id="savings-form" style="display:grid;gap:12px;margin-top:20px;">
+
+    <label for="goal-amount">Target amount ($)</label>
+    <input id="goal-amount" type="number" min="0.01" max="1000000000" step="0.01" placeholder="500" required>
+
+    <label for="saved-amount">Already saved ($)</label>
+    <input id="saved-amount" type="number" min="0" max="1000000000" step="0.01" value="0" required>
+
+    <label for="goal-weeks">Weeks remaining</label>
+    <input id="goal-weeks" type="number" min="1" max="5200" step="1" placeholder="15" required>
+
+    <h2 id="goal-percent" style="color:#F58220;">0% completed</h2>
+
+    <progress id="goal-progress" value="0" max="100" aria-label="Savings progress" style="width:100%;height:18px;accent-color:#F58220;"></progress>
+
+    <p id="weekly-target" class="muted" aria-live="polite">Enter your savings goal.</p>
+
+    <button class="primary-button" type="submit">Save my goal</button>
+
+    <p id="goal-status" class="muted" role="status"></p>
+
+  </form>
+
+  <p class="muted">Your goal is stored on this browser only.</p>
+</div>
+
+<script>
+(() => {
+  const form = document.getElementById("savings-form");
+  const goal = document.getElementById("goal-amount");
+  const saved = document.getElementById("saved-amount");
+  const weeks = document.getElementById("goal-weeks");
+  const progress = document.getElementById("goal-progress");
+  const percent = document.getElementById("goal-percent");
+  const weekly = document.getElementById("weekly-target");
+  const status = document.getElementById("goal-status");
+
+  function updateGoal() {
+    if (!form.checkValidity()) {
+      progress.value = 0;
+      percent.textContent = "0% completed";
+      weekly.textContent = "Enter your savings goal.";
+      return;
+    }
+
+    const target = Math.round(Number(goal.value) * 100);
+    const current = Math.round(Number(saved.value) * 100);
+    const remaining = Math.max(0, target - current);
+    const percentage = Math.min(100, current / target * 100);
+
+    progress.value = percentage;
+    percent.textContent = Math.floor(percentage) + "% completed";
+
+    const amount = Math.ceil(remaining / Number(weeks.value)) / 100;
+
+    weekly.textContent = remaining === 0
+      ? "Congratulations! Goal reached."
+      : "Weekly savings target: $" + amount.toFixed(2);
+  }
+
+  try {
+    const data = JSON.parse(localStorage.getItem("giglet-savings-goal"));
+    if (data) {
+      goal.value = data.goal;
+      saved.value = data.saved;
+      weeks.value = data.weeks;
+    }
+  } catch {}
+
+  form.addEventListener("input", () => {
+    status.textContent = "";
+    updateGoal();
+  });
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    updateGoal();
+
+    try {
+      localStorage.setItem("giglet-savings-goal", JSON.stringify({
+        goal: goal.value,
+        saved: saved.value,
+        weeks: weeks.value
+      }));
+      status.textContent = "Goal saved!";
+    } catch {
+      status.textContent = "Unable to save on this device.";
+    }
+  });
+
+  updateGoal();
+})();
+</script>
 </section>
 
 <section id="chat-view" class="screen" hidden>
