@@ -115,6 +115,33 @@ async function handleChatRequest(
 	env: Env,
 ): Promise<Response> {
 	try {
+
+		
+const limiter = (env as Env & {
+  CHAT_LIMITER: {
+    limit(input: { key: string }): Promise<{ success: boolean }>;
+  };
+}).CHAT_LIMITER;
+
+const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+
+const { success } = await limiter.limit({ key: ip });
+
+if (!success) {
+  return new Response(
+    JSON.stringify({
+      error: "Too many messages. Please try again in a minute."
+    }),
+    {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json",
+        "Retry-After": "60"
+      }
+    }
+  );
+}
+
 		const { messages = [] } = (await request.json()) as {
   messages: ChatMessage[];
 };
