@@ -142,13 +142,60 @@ if (!success) {
   );
 }
 
-		const { messages = [] } = (await request.json()) as {
-  messages: ChatMessage[];
-};
+	
+const rawBody = await request.text();
 
-const safeMessages = messages.filter(
-  (msg) => msg.role === "user" || msg.role === "assistant"
-);
+if (new TextEncoder().encode(rawBody).length > 65536) {
+  return Response.json(
+    { error: "Request is too large. Start a new conversation." },
+    { status: 413 }
+  );
+}
+
+let body;
+
+try {
+  body = JSON.parse(rawBody);
+} catch {
+  return Response.json(
+    { error: "Invalid request." },
+    { status: 400 }
+  );
+}
+
+if (!Array.isArray(body?.messages)) {
+  return Response.json(
+    { error: "Invalid messages." },
+    { status: 400 }
+  );
+}
+
+const safeMessages: ChatMessage[] = body.messages
+  .filter(
+    (msg) =>
+      msg &&
+      (msg.role === "user" || msg.role === "assistant") &&
+      typeof msg.content === "string" &&
+      msg.content.trim().length > 0
+  )
+  .slice(-16)
+  .map((msg) => ({
+    role: msg.role,
+    content: msg.content.slice(
+      0, msg.role === "user" ? 2000 : 6000
+    )
+  }));
+
+if (
+  safeMessages.length === 0 ||
+  safeMessages[safeMessages.length - 1].role !== "user"
+) {
+  return Response.json(
+    { error: "A user message is required." },
+    { status: 400 }
+  );
+}
+
 
 const inputs = {
   messages: [
