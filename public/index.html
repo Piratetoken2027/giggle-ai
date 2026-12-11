@@ -1004,7 +1004,55 @@ footer {
   <div class="eyebrow">YOUR PREFERENCES</div>
   <h1>Settings</h1>
   <p class="muted">Make Giglet feel right for you.</p>
+<div class="panel">
+  <h2>My account</h2>
+  <p class="muted">Signed in as</p>
+  <p id="account-email" style="overflow-wrap:anywhere;">
+    Loading account...
+  </p>
 
+  <p class="muted">Current subscription</p>
+  <h2>Giglet Free</h2>
+
+  <button class="primary-button" type="button" disabled>
+    Upgrade — Coming soon
+  </button>
+
+  <button class="theme-option" type="button"
+    id="account-logout" style="margin-top:12px;" disabled>
+    Sign out
+  </button>
+
+  <p id="account-status" class="muted" role="status"></p>
+</div>
+
+<script type="module">
+try {
+  const { getVerifiedUser, logout } = await import("/auth.js");
+  const user = await getVerifiedUser();
+
+  if (user) {
+    document.getElementById("account-email").textContent = user.email;
+
+    const button = document.getElementById("account-logout");
+    button.disabled = false;
+
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await logout();
+      } catch {
+        button.disabled = false;
+        document.getElementById("account-status").textContent =
+          "Unable to sign out. Please try again.";
+      }
+    });
+  }
+} catch {
+  document.getElementById("account-status").textContent =
+    "Unable to load account.";
+}
+</script>
   <div class="panel">
     <h2>Appearance</h2>
     <p class="muted">
