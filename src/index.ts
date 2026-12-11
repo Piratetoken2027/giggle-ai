@@ -92,6 +92,15 @@ export default {
 		}
 
 		// API Routes
+		if (url.pathname === "/api/stripe/webhook") {
+  if (request.method === "POST") {
+    return handleStripeWebhook(request, env);
+  }
+
+  return new Response("Method not allowed", {
+    status: 405
+  });
+}
 if (
   url.pathname === "/api/checkout" ||
   url.pathname === "/api/create-checkout-session"
@@ -433,4 +442,83 @@ async function handleCheckoutRequest(
   }
 
   return Response.json({ url: session.url });
+}
+async function handleStripeWebhook(
+  request: Request,
+  env: Env
+): Promise<Response> {
+  const secret = (env as Env & {
+    STRIPE_WEBHOOK_SECRET?: string;
+  }).STRIPE_WEBHOOK_SECRET;
+
+  const signature = request.headers.get("Stripe-Signature");
+
+  if (!secret) {
+    return new Response("Webhook not configured", {
+      status: 503
+    });
+  }
+
+  if (!signature) {
+    return new Response("Missing signature", {
+      status: 400
+    });
+  }
+
+  const body = await request.text();
+  const parts = signature.split(",");
+  const timestamp = parts.find(p => p.startsWith("t="))?.slice(2);
+  const signatures = parts
+    .filter(p => p.startsWith("v1="))
+    .map(p => p.slice(3));
+
+  if (
+    !timestamp ||
+    !/^\d+$/.test(timestamp) ||
+    Math.abs(Date.now() / 1000 - Number(timestamp)) > 300
+  ) {
+    return new Response("Invalid timestamp", {
+      status: 400
+    });
+  }
+
+  const encoder = new TextEncoder();
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+
+  let verified = false;
+
+  for (const sig of signatures) {
+    if (!/^[a-fA-F0-9]{64}$/.test(sig)) continue;
+
+    const bytes = new Uint8Array(
+      sig.match(/.{2}/g)!.map(b => parseInt(b, 16))
+    );
+
+    if (await crypto.subtle.verify(
+      "HMAC",
+      key,
+      bytes,
+      encoder.encode(`${timestamp}.${body}`)
+    )) {
+      verified = true;
+      break;
+    }
+  }
+
+  if (!verified) {
+    return new Response("Invalid signature", {
+      status: 400
+    });
+  }
+
+  return new Response("Subscription processing pending", {
+    status: 503
+  });
 }
