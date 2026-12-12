@@ -8,6 +8,9 @@
 	"main": "src/index.ts",
 	"compatibility_date": "2025-10-08",
 	"compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+"vars": {
+  "STRIPE_PRICE_ID": "price_1U1YdSPacmBKN32xVSi3b1Qz"
+},
 	"assets": {
 		"binding": "ASSETS",
 		"directory": "./public"
